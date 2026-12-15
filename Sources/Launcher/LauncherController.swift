@@ -66,6 +66,8 @@ final class LauncherController {
     private var keyMonitor: Any?
     /// 開いたときにカーソルがあった画面。展開等で配置し直しても閉じるまで変えない
     private var screenID: CGDirectDisplayID?
+    /// ホットキーで直接開いたときのカーソル位置。パネルの左上をここに合わせる（nil なら画面の中央上寄り）
+    private var anchor: NSPoint?
     /// 検証フックの Enter で本物の再起動等を撃たないためのフラグ（dev のフックだけが立てる）
     private var systemDryRun = false
 
@@ -149,7 +151,10 @@ final class LauncherController {
         if !panel.isVisible { memodeScheme = Handoff.memodeScheme() }
         openedDirectly = direct
         model.reset(to: mode) // Pop to Root: 開くたびに空・指定のモードから
-        if !panel.isVisible { screenID = NSScreen.underMouse?.displayID }
+        if !panel.isVisible {
+            screenID = NSScreen.underMouse?.displayID
+            anchor = direct ? NSEvent.mouseLocation : nil
+        }
         layoutPanel()
         hosting?.layoutSubtreeIfNeeded() // 検索欄（NSViewRepresentable）の生成を確定させる
         if activate {
@@ -163,7 +168,7 @@ final class LauncherController {
             // dev の検証フック用: フォーカスも入力ソースも奪わずに表示だけする
             panel.orderFrontRegardless()
         }
-        Log.write("panel.shown mode=\(mode.rawValue) direct=\(direct) activate=\(activate) prev=\(previousApp?.bundleIdentifier ?? "-") return_to=\(memodeScheme ?? "-") screen=\(screenID.map(String.init) ?? "-") secure_input=\(secureBefore ? 1 : 0)")
+        Log.write("panel.shown mode=\(mode.rawValue) direct=\(direct) activate=\(activate) prev=\(previousApp?.bundleIdentifier ?? "-") return_to=\(memodeScheme ?? "-") screen=\(screenID.map(String.init) ?? "-") anchor=\(anchor.map { "\(Int($0.x)),\(Int($0.y))" } ?? "-") secure_input=\(secureBefore ? 1 : 0)")
         if activate {
             for delay in [0.0, 0.3] {
                 DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.logFocusState(delay) }
@@ -242,9 +247,14 @@ final class LauncherController {
         screenID = screen.displayID
         let vf = screen.visibleFrame
         let height = model.expanded ? LauncherLayout.expandedHeight : LauncherLayout.barHeight
-        let top = vf.maxY - vf.height * 0.2
-        let frame = NSRect(x: (vf.midX - LauncherLayout.width / 2).rounded(), y: (top - height).rounded(),
+        let frame: NSRect
+        if let anchor {
+            frame = PanelPlacement.frame(size: NSSize(width: LauncherLayout.width, height: height), anchor: anchor, visible: vf)
+        } else {
+            let top = vf.maxY - vf.height * 0.2
+            frame = NSRect(x: (vf.midX - LauncherLayout.width / 2).rounded(), y: (top - height).rounded(),
                            width: LauncherLayout.width, height: height)
+        }
         effect.maskImage = Self.roundedMask(radius: model.expanded ? LauncherLayout.expandedRadius : LauncherLayout.collapsedRadius)
         panel.setFrame(frame, display: true)
         panel.invalidateShadow()
@@ -300,6 +310,12 @@ final class LauncherController {
             model.moveVertical(1)
             return true
         case kVK_ANSI_P where flags == .control:
+            model.moveVertical(-1)
+            return true
+        case kVK_ANSI_J where flags == .control:
+            model.moveVertical(1)
+            return true
+        case kVK_ANSI_K where flags == .control:
             model.moveVertical(-1)
             return true
         case kVK_ANSI_B where flags == .control && model.mode == .emoji:

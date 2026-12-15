@@ -252,6 +252,66 @@ final class ScreenPickTests: XCTestCase {
     }
 }
 
+final class PanelPlacementTests: XCTestCase {
+    // パネル（クリップボード履歴・絵文字）の大きさと、内蔵のメニューバーを除いた範囲
+    let size = CGSize(width: 750, height: 476)
+    let builtIn = CGRect(x: 0, y: 0, width: 1728, height: 1085)
+    // 右に上揃えで置いた Studio Display（y が負になる）
+    let studio = CGRect(x: 1728, y: -323, width: 2560, height: 1415)
+
+    func testTopLeftCornerGoesBelowRightOfCursor() {
+        let f = PanelPlacement.frame(size: size, anchor: CGPoint(x: 400, y: 900), visible: builtIn)
+        XCTAssertEqual(f, CGRect(x: 400, y: 900 - 6 - 476, width: 750, height: 476))
+    }
+
+    func testFlipsAboveWhenNoRoomBelow() {
+        let f = PanelPlacement.frame(size: size, anchor: CGPoint(x: 400, y: 200), visible: builtIn)
+        XCTAssertEqual(f.minY, 206)
+        XCTAssertEqual(f.minX, 400)
+    }
+
+    func testShiftsLeftAtRightEdge() {
+        let f = PanelPlacement.frame(size: size, anchor: CGPoint(x: 1700, y: 900), visible: builtIn)
+        XCTAssertEqual(f.maxX, 1728 - 8)
+    }
+
+    func testStaysInsideWhenCursorIsInMenuBar() {
+        // メニューバー（visibleFrame の上）にカーソルがあるときは、上端を visibleFrame に合わせる
+        let f = PanelPlacement.frame(size: size, anchor: CGPoint(x: 400, y: 1110), visible: builtIn)
+        XCTAssertEqual(f.maxY, 1085 - 8)
+    }
+
+    func testWorksOnScreenWithNegativeOrigin() {
+        let f = PanelPlacement.frame(size: size, anchor: CGPoint(x: 3000, y: -200), visible: studio)
+        XCTAssertEqual(f.minY, -200 + 6) // 下に入らないので上に出る
+        XCTAssertTrue(studio.contains(f))
+    }
+
+    func testTooTallKeepsTopVisible() {
+        let small = CGRect(x: 0, y: 0, width: 1000, height: 400)
+        let f = PanelPlacement.frame(size: size, anchor: CGPoint(x: 100, y: 200), visible: small)
+        XCTAssertEqual(f.maxY, 400 - 8)
+    }
+}
+
+final class RelativeTimeTests: XCTestCase {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func testUnits() {
+        XCTAssertEqual(RelativeTime.short(since: now.addingTimeInterval(-30), now: now), "now")
+        XCTAssertEqual(RelativeTime.short(since: now.addingTimeInterval(-60), now: now), "1m")
+        XCTAssertEqual(RelativeTime.short(since: now.addingTimeInterval(-59 * 60), now: now), "59m")
+        XCTAssertEqual(RelativeTime.short(since: now.addingTimeInterval(-60 * 60), now: now), "1h")
+        XCTAssertEqual(RelativeTime.short(since: now.addingTimeInterval(-25 * 3600), now: now), "1d")
+        XCTAssertEqual(RelativeTime.short(since: now.addingTimeInterval(-89 * 86400), now: now), "89d")
+    }
+
+    func testFutureDateIsNow() {
+        // 時計が戻ったときに負の値を出さない
+        XCTAssertEqual(RelativeTime.short(since: now.addingTimeInterval(120), now: now), "now")
+    }
+}
+
 final class MemodeHandoffTests: XCTestCase {
     let panel = CGSize(width: 1382, height: 893)
 

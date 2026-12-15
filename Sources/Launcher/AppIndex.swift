@@ -213,4 +213,15 @@ final class IconCache {
         cache[path] = img
         return img
     }
+
+    /// bundle id のアプリのアイコン（クリップボード履歴のコピー元）。アプリが見つからなければ nil
+    private var appPaths: [String: String?] = [:]
+
+    func icon(bundleID: String) -> NSImage? {
+        if appPaths[bundleID] == nil {
+            appPaths[bundleID] = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)?.path
+        }
+        guard let path = appPaths[bundleID] ?? nil else { return nil }
+        return icon(path: path)
+    }
 }

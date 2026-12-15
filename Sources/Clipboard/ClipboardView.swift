@@ -7,6 +7,7 @@ struct ClipboardView: View {
     var onActivate: (Int) -> Void
 
     var body: some View {
+        let now = Date()
         if model.clips.isEmpty {
             EmptyStateView(text: model.query.isEmpty ? "No clipboard history yet" : "No results")
         } else {
@@ -15,7 +16,7 @@ struct ClipboardView: View {
                     ScrollView {
                         LazyVStack(spacing: 2) {
                             ForEach(Array(model.clips.enumerated()), id: \.element.id) { i, item in
-                                ClipRow(item: item, selected: i == model.selection, store: model.clipStore)
+                                ClipRow(item: item, selected: i == model.selection, store: model.clipStore, now: now)
                                     .id(i)
                                     .contentShape(Rectangle())
                                     .onTapGesture { model.selection = i; onActivate(i) }
@@ -39,36 +40,60 @@ struct ClipboardView: View {
     }
 }
 
+/// 左にコピー元アプリのアイコン、右に経過時間。画像は行を高くしてサムネイルとサイズを出す
 struct ClipRow: View {
     let item: ClipItem
     let selected: Bool
     let store: ClipboardStore
+    let now: Date
 
     var body: some View {
         HStack(spacing: 10) {
-            Group {
-                switch item.kind {
-                case .text:
-                    Image(systemName: "doc.plaintext").opacity(0.55)
-                case .file:
-                    if let first = item.fileURLs.first {
-                        Image(nsImage: IconCache.shared.icon(path: first.path)).resizable()
-                    }
-                case .image:
-                    if let url = store.imageURL(item), let img = ThumbnailCache.shared.image(url) {
-                        Image(nsImage: img).resizable().aspectRatio(contentMode: .fit)
-                    } else {
-                        Image(systemName: "photo").opacity(0.55)
-                    }
+            leadingIcon.frame(width: 20, height: 20)
+            if item.kind == .image {
+                thumbnail
+            } else {
+                Text(item.title).font(.system(size: 13)).lineLimit(1)
+            }
+            Spacer(minLength: 6)
+            VStack(alignment: .trailing, spacing: 6) {
+                Text(RelativeTime.short(since: item.lastCopiedAt, now: now))
+                    .opacity(0.5)
+                if item.kind == .image, let w = item.width, let h = item.height {
+                    // 経過時間と見分けられるよう、サイズはフッターのキーと同じ面のバッジにする
+                    Text(verbatim: "\(w) × \(h)") // Text の補間は 1,200 のように桁区切りを入れる
+                        .opacity(0.7)
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.keyFill))
                 }
             }
-            .frame(width: 20, height: 20)
-            Text(item.title).font(.system(size: 13)).lineLimit(1)
-            Spacer(minLength: 0)
+            .font(.system(size: 11).monospacedDigit())
         }
         .padding(.horizontal, 10)
-        .frame(height: 36)
+        .frame(height: item.kind == .image ? 76 : 36)
         .background(SelectionBackground(selected: selected, cornerRadius: 8))
+    }
+
+    /// ファイルはコピー元がほぼ Finder で見分けに使えないので、ファイル自身のアイコンを出す
+    @ViewBuilder private var leadingIcon: some View {
+        if item.kind == .file, let first = item.fileURLs.first {
+            Image(nsImage: IconCache.shared.icon(path: first.path)).resizable()
+        } else if let app = item.sourceApp, let icon = IconCache.shared.icon(bundleID: app) {
+            Image(nsImage: icon).resizable()
+        } else {
+            Image(systemName: item.kind == .image ? "photo" : "doc.plaintext").opacity(0.55)
+        }
+    }
+
+    @ViewBuilder private var thumbnail: some View {
+        if let url = store.imageURL(item), let img = ThumbnailCache.shared.image(url) {
+            Image(nsImage: img).resizable().aspectRatio(contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.line, lineWidth: 1))
+                .frame(maxWidth: 150, maxHeight: 60, alignment: .leading)
+        } else {
+            Text(item.title).font(.system(size: 13)).lineLimit(1)
+        }
     }
 }
 
@@ -120,6 +145,7 @@ struct ClipPreview: View {
             Rectangle().fill(Theme.line).frame(height: 1)
             VStack(alignment: .leading, spacing: 3) {
                 meta("Type", item.kind == .text ? "Text" : item.kind == .image ? "Image" : "File")
+                if item.kind == .image, let size = imageSize { meta("Size", size) }
                 if let app = item.sourceApp { meta("Source", appName(app)) }
                 meta("Copied", Self.dateFormatter.string(from: item.lastCopiedAt))
             }
@@ -134,6 +160,17 @@ struct ClipPreview: View {
             Text(v).lineLimit(1)
         }
         .font(.system(size: 11))
+    }
+
+    /// 「582 × 504 · 78 KB」
+    private var imageSize: String? {
+        var parts: [String] = []
+        if let w = item.width, let h = item.height { parts.append("\(w) × \(h)") }
+        if let url = store.imageURL(item),
+           let bytes = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber {
+            parts.append(ByteCountFormatter.string(fromByteCount: bytes.int64Value, countStyle: .file))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private func appName(_ bundleID: String) -> String {
@@ -152,7 +189,7 @@ final class ThumbnailCache {
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
               let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true,
-                  kCGImageSourceThumbnailMaxPixelSize: 64,
+                  kCGImageSourceThumbnailMaxPixelSize: 300, // 行の 150pt 幅を Retina で粗くしない
               ] as CFDictionary) else { return nil }
         let img = NSImage(cgImage: cg, size: .zero)
         cache.setObject(img, forKey: url as NSURL)

@@ -4,7 +4,7 @@
 
 ```bash
 mise run build     # Debug（mycast Dev）。署名 xcconfig が無ければ ad-hoc で通る
-mise run test      # Sources/Core の純粋関数（あいまい一致・順位・履歴の判定・絵文字検索・計算）
+mise run test      # Sources/Core の純粋関数（あいまい一致・順位・履歴の判定・絵文字検索・計算・パネルの配置・経過時間）
 mise run run       # /Applications/mycast Dev.app に置いて起動し直す（旧プロセスの終了を待つ）
 ```
 
@@ -36,6 +36,25 @@ tail ~/Library/Logs/mycast/mycast-dev.log   # hook.dump に mode / query / selec
 - `--snapshot` はプロセス内描画なので画面収録の許可が要らない。背景のぼかしは写らない（撮影中だけ不透明にする）ので、**レイアウト確認用**
 - `--key` は `down|up|left|right|escape|enter`
 
+## カーソルの近くに出す配置の検証（mini の会話）
+
+`--show` はフックなので中央に出る。カーソルの近くに出るかは、mini の画面で本物のホットキーを押して見る。
+station の desktop の hover は Station のウィンドウに阻まれることがあるので、カーソルは `CGWarpMouseCursorPosition` で動かす。
+
+```bash
+cat > /tmp/warp.swift <<'SWIFT'
+import CoreGraphics
+let a = CommandLine.arguments
+CGWarpMouseCursorPosition(CGPoint(x: Double(a[1])!, y: Double(a[2])!))   // 左上原点の画面座標
+SWIFT
+swiftc -O /tmp/warp.swift -o /tmp/warp && /tmp/warp 1580 918   # 右下寄り → パネルはカーソルの上・左へずれる
+# station の desktop で dev のホットキー（⌥⇧⌘V）を押してスクショ。ログの anchor と見比べる
+grep panel.shown ~/Library/Logs/mycast/mycast-dev.log | tail -1   # … anchor=1580,162（AppKit 座標）
+```
+
+履歴の行の見た目は、`MYCAST_DATA_DIR` の空のフォルダで一度起動して DB を作り、終了してから `clipboard` に行を入れ
+（`source_app` に Chrome 等の bundle id、`images/` に PNG を置いた画像の行も）、起動し直して `--show clipboard --snapshot` で撮る。
+
 ## 移行（スキーマ変更）の検証
 
 使い捨てのデータディレクトリは移行を通らないので、**旧スキーマの fixture を置いてから起動する**。
@@ -63,6 +82,7 @@ fixture に入れて起動し直すと `clipboard.purged rows=1 files=1` にな�
 ## 人が確認するもの（合成イベントでは確かめない）
 
 - ⌃L（dev は ⌃⌥L）でパネルが**カーソルのある画面**に出る。1 画面・2 画面（内蔵 + Studio Display）の両方。
+  ⇧⌘V・⌃⌘Space（dev は ⌥⇧⌘V・⌃⌥⌘Space）は**カーソルのすぐ右下**に出て、画面の下端・右端の近くでははみ出さない。
   開いたままカーソルを別の画面へ動かして `c` で展開しても、パネルは元の画面に留まる。どの画面を選んだかはログの `panel.shown … screen=<displayID>`
 - 日本語入力中に開いても 1 打目から英字になる。Esc で閉じた後、元のアプリが日本語入力に戻る
 - 開いた後にかなキーで日本語入力に切り替えられる（ルート検索・クリップボード履歴・絵文字のどれでも）。変換中の Enter は確定だけで、項目を実行しない
