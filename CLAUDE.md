@@ -44,6 +44,7 @@ Raycast で使っていた設定をそのまま既定値として焼き込んで
   memode 側の待ち方は memode の CLAUDE.md。リリースは memode を先に出す
 - 元のアプリへ戻すのは Esc / ホットキー再押下 / ⌘Enter / Sleep・Lock Screen のときだけ。他アプリのクリックで閉じたときに戻すと、クリックしたアプリが裏に回る
 - 検証で `NSPasteboard` に書かない（ユーザーのクリップボードを上書きする）
+- xcodebuild は `-packageAuthorizationProvider netrc` を付けて実行する（`.mise.toml` の build / release / test）。外すと Sparkle の取得のときにキーチェーンの github.com を読みに行き、Station の会話からのビルドは mini の画面に出たパスワードのダイアログ待ちでエラーも出さずに止まる（2026-12-15）
 - 再起動等は loginwindow への Apple Event。Release は Hardened Runtime なので `mycast.entitlements` の `automation.apple-events` が要る。`scripts/make-release-zip.sh` はアプリを署名し直すので、そこでも `--entitlements` を渡している（外すと配布物だけ送れなくなる）
 - システム操作の漢字名は `AppPathRules.romanized` に通さない（ピンインになる。`再起動` → `zai qi dong`）。ローマ字は `SystemAction.keys` に直接書く
 - パネルは `.nonactivatingPanel`（生成時に指定）。Secure Event Input 中（パスワード欄にフォーカス等）は `NSApp.activate` が断られるので、アプリが前面になれなくても key になれるようにしている。外すとパスワード欄から開いたときに打鍵が元アプリに入る。同じ理由で貼り付けも Secure Input では縮退しない（合成した ⌘V は届く）
