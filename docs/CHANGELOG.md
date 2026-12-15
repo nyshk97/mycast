@@ -44,6 +44,8 @@ mycast の更新履歴。形式は [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
 ### ✨ Added
 - 一覧・絵文字の上下の移動に ⌃J / ⌃K
 - クリップボード履歴の行にコピー元アプリのアイコンと経過時間を表示
