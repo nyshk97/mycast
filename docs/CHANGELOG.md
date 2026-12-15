@@ -44,6 +44,9 @@ mycast の更新履歴。形式は [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+### ✨ Added
+- ⇧⌘V でクリップボード履歴を直接開くホットキー
+
 ## [0.1.8] - 2026-10-02
 
 ### 📝 Changed

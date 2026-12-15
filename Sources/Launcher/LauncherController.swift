@@ -60,7 +60,7 @@ final class LauncherController {
     /// 開いたときに memode（ポップアップのエディタ）が出ていたら、その URL スキーム。閉じたあとキー入力を memode に返す
     private var memodeScheme: String?
     private var savedInputSource: TISInputSource?
-    /// ⌃⌘Space で絵文字を直接開いたとき true（Esc でルートに戻らず閉じる）
+    /// ホットキーで絵文字・クリップボード履歴を直接開いたとき true（Esc でルートに戻らず閉じる）
     private var openedDirectly = false
     private var closing = false
     private var keyMonitor: Any?
@@ -125,14 +125,15 @@ final class LauncherController {
         if isShown { close(.toggle) } else { show(.root, direct: false) }
     }
 
-    func toggleEmoji() {
-        if isShown, model.mode == .emoji {
+    /// 絵文字・クリップボード履歴のホットキー。その画面が出ていれば閉じ、別の画面が出ていれば切り替える
+    func toggleDirect(_ mode: LauncherMode) {
+        if isShown, model.mode == mode {
             close(.toggle)
         } else if isShown {
             openedDirectly = true
-            model.reset(to: .emoji)
+            model.reset(to: mode)
         } else {
-            show(.emoji, direct: true)
+            show(mode, direct: true)
         }
     }
 

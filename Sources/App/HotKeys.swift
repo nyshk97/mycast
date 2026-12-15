@@ -57,8 +57,10 @@ enum HotKeyBindings {
     #if DEBUG
     static let launcher = Binding(keyCode: kVK_ANSI_L, modifiers: controlKey | optionKey, label: "⌃⌥L")
     static let emoji = Binding(keyCode: kVK_Space, modifiers: controlKey | optionKey | cmdKey, label: "⌃⌥⌘Space")
+    static let clipboard = Binding(keyCode: kVK_ANSI_V, modifiers: optionKey | shiftKey | cmdKey, label: "⌥⇧⌘V")
     #else
     static let launcher = Binding(keyCode: kVK_ANSI_L, modifiers: controlKey, label: "⌃L")
     static let emoji = Binding(keyCode: kVK_Space, modifiers: controlKey | cmdKey, label: "⌃⌘Space")
+    static let clipboard = Binding(keyCode: kVK_ANSI_V, modifiers: shiftKey | cmdKey, label: "⇧⌘V")
     #endif
 }

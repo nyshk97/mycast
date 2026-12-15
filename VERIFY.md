@@ -67,7 +67,7 @@ fixture に入れて起動し直すと `clipboard.purged rows=1 files=1` にな�
 - 日本語入力中に開いても 1 打目から英字になる。Esc で閉じた後、元のアプリが日本語入力に戻る
 - 開いた後にかなキーで日本語入力に切り替えられる（ルート検索・クリップボード履歴・絵文字のどれでも）。変換中の Enter は確定だけで、項目を実行しない
 - 他のアプリをクリックして閉じたとき、そのアプリが前面のまま（元のアプリに戻らない）
-- `c` → Enter → 履歴で Enter → 元のアプリに貼り付く。⌘Enter はコピーだけで元のアプリに戻る
+- `c` → Enter、または ⇧⌘V（dev は ⌥⇧⌘V）→ 履歴で Enter → 元のアプリに貼り付く。⌘Enter はコピーだけで元のアプリに戻る
 - `3 + (34 *2)` → Enter で `71` がコピーされ、元のアプリに戻る（貼り付けはしない）
 - `e` → Enter、または ⌃⌘Space（dev は ⌃⌥⌘Space）→ 絵文字を Enter で貼り付け
 - memode で入力中に ⌃L → 履歴で Enter → memode に貼り付き、memode は隠れない（`paste.handoff` → memode 側 `panel.paste`）。Esc・⌘Enter では memode にそのまま打てる（`handoff.sent url=memode://focus`）。
@@ -81,6 +81,6 @@ fixture に入れて起動し直すと `clipboard.purged rows=1 files=1` にな�
 
 ## dev と常用の併存
 
-- 常用: `/Applications/mycast.app`（`io.github.nyshk97.mycast` / ⌃L・⌃⌘Space / データ `~/Library/Application Support/mycast/`）
-- dev: `/Applications/mycast Dev.app`（`io.github.nyshk97.mycast.dev` / ⌃⌥L・⌃⌥⌘Space / データ `mycast-dev/`）
+- 常用: `/Applications/mycast.app`（`io.github.nyshk97.mycast` / ⌃L・⌃⌘Space・⇧⌘V / データ `~/Library/Application Support/mycast/`）
+- dev: `/Applications/mycast Dev.app`（`io.github.nyshk97.mycast.dev` / ⌃⌥L・⌃⌥⌘Space・⌥⇧⌘V / データ `mycast-dev/`）
 - bundle id・ホットキー・データが別なので同時に動かせる。ただし両方がクリップボードを記録する

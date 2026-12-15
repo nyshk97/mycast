@@ -94,11 +94,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - ホットキー
 
     private func registerHotKeys() {
-        let launcherBinding = HotKeyBindings.launcher
-        let emojiBinding = HotKeyBindings.emoji
         let pairs: [(HotKeyBindings.Binding, () -> Void)] = [
-            (launcherBinding, { [weak self] in self?.launcher.toggleLauncher() }),
-            (emojiBinding, { [weak self] in self?.launcher.toggleEmoji() }),
+            (HotKeyBindings.launcher, { [weak self] in self?.launcher.toggleLauncher() }),
+            (HotKeyBindings.emoji, { [weak self] in self?.launcher.toggleDirect(.emoji) }),
+            (HotKeyBindings.clipboard, { [weak self] in self?.launcher.toggleDirect(.clipboard) }),
         ]
         for (binding, handler) in pairs {
             let status = HotKeyCenter.shared.register(keyCode: binding.keyCode, modifiers: binding.modifiers, handler: handler)
