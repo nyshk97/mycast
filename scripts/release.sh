@@ -28,6 +28,8 @@ CASK_TOKEN="mycast"
 CASK_PATH="Casks/${CASK_TOKEN}.rb"
 # Sparkle の鍵は keychain の account "mycast"（アプリごとに分ける）。SUPublicEDKey と対になっているので変えない。
 SPARKLE_ACCOUNT="${SPARKLE_ACCOUNT:-mycast}"
+# keychain に鍵が無い Mac（Station の会話から叩く mini 等）では、Dropbox の鍵ファイルで署名する
+SPARKLE_KEY_FILE="${SPARKLE_KEY_FILE:-$HOME/Library/CloudStorage/Dropbox/secrets/sparkle-ed25519-${SPARKLE_ACCOUNT}-private.key}"
 SIGN_UPDATE="$REPO_ROOT/build/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update"
 CHANGELOG_PY="$REPO_ROOT/scripts/changelog.py"
 APPCAST="$REPO_ROOT/dist/appcast.xml"
@@ -74,7 +76,11 @@ SHA256=$(shasum -a 256 "$DIST_ZIP" | awk '{print $1}')
 
 # ===== Sparkle: EdDSA 署名 + appcast =====
 [ -x "$SIGN_UPDATE" ] || { echo "NG: sign_update が見つからない: $SIGN_UPDATE"; exit 1; }
-ED_ATTRS=$("$SIGN_UPDATE" --account "$SPARKLE_ACCOUNT" "$DIST_ZIP")   # sparkle:edSignature="..." length="..."
+if security find-generic-password -s "https://sparkle-project.org" -a "$SPARKLE_ACCOUNT" > /dev/null 2>&1; then
+  ED_ATTRS=$("$SIGN_UPDATE" --account "$SPARKLE_ACCOUNT" "$DIST_ZIP")   # sparkle:edSignature="..." length="..."
+else
+  ED_ATTRS=$("$SIGN_UPDATE" --ed-key-file "$SPARKLE_KEY_FILE" "$DIST_ZIP")
+fi
 case "$ED_ATTRS" in
   *sparkle:edSignature=*) ;;
   *) echo "NG: sign_update の出力が想定外: $ED_ATTRS"; exit 1 ;;

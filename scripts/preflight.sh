@@ -10,6 +10,7 @@ GITHUB_REPO="nyshk97/mycast"
 TEAM_ID="VYDUR99LAM"
 NOTARY_PROFILE="${NOTARY_PROFILE:-nyshk97-notary}"
 SPARKLE_ACCOUNT="${SPARKLE_ACCOUNT:-mycast}"
+SPARKLE_KEY_FILE="${SPARKLE_KEY_FILE:-$HOME/Library/CloudStorage/Dropbox/secrets/sparkle-ed25519-${SPARKLE_ACCOUNT}-private.key}"
 VERSION="${RELEASE_VERSION:-$(grep -m1 'MARKETING_VERSION:' project.yml | sed 's/.*MARKETING_VERSION:[[:space:]]*//' | tr -d '"' | tr -d ' ')}"
 TAG="v$VERSION"
 [ -n "$VERSION" ] || { echo "NG: project.yml から MARKETING_VERSION を取れない"; exit 1; }
@@ -99,8 +100,9 @@ if ! notary_out=$(xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" 
     echo "            --key-id M4FG2B8JFX --issuer 024fc873-10f9-49a4-8d6f-20fb5c7bd522"
     exit 1
 fi
-if ! security find-generic-password -s "https://sparkle-project.org" -a "$SPARKLE_ACCOUNT" > /dev/null 2>&1; then
-    echo "NG: Sparkle の EdDSA 秘密鍵（keychain account '${SPARKLE_ACCOUNT}'）が無い"
+if ! security find-generic-password -s "https://sparkle-project.org" -a "$SPARKLE_ACCOUNT" > /dev/null 2>&1 \
+    && [ ! -r "$SPARKLE_KEY_FILE" ]; then
+    echo "NG: Sparkle の EdDSA 秘密鍵が keychain（account '${SPARKLE_ACCOUNT}'）にも ${SPARKLE_KEY_FILE} にも無い"
     echo "    復元: build/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys --account mycast -f ~/Library/CloudStorage/Dropbox/secrets/sparkle-ed25519-mycast-private.key"
     exit 1
 fi
